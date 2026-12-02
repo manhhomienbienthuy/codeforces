@@ -142,7 +142,7 @@ struct fenwick {
     return sum(r) - sum(l - 1);
   }
 
-  int kth(int k) {
+  int kth(int64_t k) {
     int pos = 0;
 
     int pw = 1;
