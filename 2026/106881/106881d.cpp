@@ -28,9 +28,8 @@ void dfs(uint64_t base, int hi, int mn_id, int mx_id, vector<int>& ans) {
   while (lo + 1 < up) {
     int mid = (lo + up) / 2;
 
-    uint64_t low = (uint64_t{1} << mid) - 1;
-    uint64_t full = (uint64_t{1} << (hi + 1)) - 1;
-    uint64_t x = base | (full ^ low);
+    uint64_t low = (1ULL << mid) - 1, full = (1ULL << (hi + 1)) - 1,
+             x = base | (full ^ low);
 
     int id = ask(x);
     res[mid] = id;
@@ -45,7 +44,7 @@ void dfs(uint64_t base, int hi, int mn_id, int mx_id, vector<int>& ans) {
   int k = lo;
   int rmn_id = res[k];
 
-  uint64_t left_mask = (uint64_t{1} << k) - 1;
+  uint64_t left_mask = (1ULL << k) - 1;
   int lmx_id;
 
   if (k == 0) {
@@ -56,7 +55,7 @@ void dfs(uint64_t base, int hi, int mn_id, int mx_id, vector<int>& ans) {
 
   dfs(base, k - 1, mn_id, lmx_id, ans);
 
-  uint64_t rbase = base | (uint64_t{1} << k);
+  uint64_t rbase = base | (1ULL << k);
   dfs(rbase, k - 1, rmn_id, mx_id, ans);
 }
 
@@ -67,10 +66,9 @@ int main() {
   int n;
   cin >> n;
 
-  uint64_t all = (uint64_t{1} << 32) - 1;
+  uint64_t all = (1ULL << 32) - 1;
 
-  int mn_id = ask(0);
-  int mx_id = ask(all);
+  int mn_id = ask(0), mx_id = ask(all);
 
   vector<int> ans;
   ans.reserve(n);
