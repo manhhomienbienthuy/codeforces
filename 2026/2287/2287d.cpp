@@ -8,7 +8,6 @@
 using namespace std;
 
 const int MOD = 998244353;
-const int ROOT = 3;
 
 int pw(int64_t a, int64_t p, int64_t m = MOD) {
   int64_t r = 1;
@@ -24,62 +23,41 @@ void ntt(vector<int>& a, bool inv) {
   int n = (int)a.size();
 
   for (int i = 1, j = 0; i < n; i++) {
-    int bit = n >> 1;
+    int bit;
 
-    while (j & bit) {
-      j ^= bit;
-      bit >>= 1;
-    }
-
+    for (bit = n >> 1; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
 
     if (i < j) swap(a[i], a[j]);
   }
 
   for (int len = 2; len <= n; len <<= 1) {
-    int wlen = pw(ROOT, (MOD - 1) / len);
-
+    int wlen = pw(3, (MOD - 1) / len);
     if (inv) wlen = pw(wlen, MOD - 2);
 
-    int half = len >> 1;
-
     for (int i = 0; i < n; i += len) {
-      int64_t w = 1;
+      int w = 1;
 
-      for (int j = 0; j < half; j++) {
-        int u = a[i + j];
-        int v = (int)(a[i + j + half] * w % MOD);
+      for (int j = 0; j < len / 2; j++) {
+        int u = a[i + j], v = int(1LL * (a[i + j + len / 2]) * w % MOD);
 
-        a[i + j] = u + v;
-        if (a[i + j] >= MOD) a[i + j] -= MOD;
+        int x = (u + v) % MOD, y = (u - v + MOD) % MOD;
 
-        a[i + j + half] = u - v;
-        if (a[i + j + half] < 0) a[i + j + half] += MOD;
+        a[i + j] = x;
+        a[i + j + len / 2] = y;
 
-        w = w * wlen % MOD;
+        w = int(1LL * w * wlen % MOD);
       }
     }
   }
 
   if (inv) {
-    int inv_n = pw(n, MOD - 2);
+    int ni = pw(n, MOD - 2);
 
     for (int& x : a) {
-      x = (int)((int64_t)x * inv_n % MOD);
+      x = int(int64_t(x) * ni % MOD);
     }
   }
-}
-
-uint64_t rng_() {
-  static uint64_t x = chrono::steady_clock::now().time_since_epoch().count();
-
-  x += 0x9e3779b97f4a7c15ULL;
-
-  uint64_t z = x;
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
-  z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
-
-  return z ^ (z >> 31);
 }
 
 int main() {
@@ -92,65 +70,100 @@ int main() {
   while (t--) {
     int n;
     string s;
-
     cin >> n >> s;
 
-    vector<int> p(n), w(n);
+    vector<int> p(n);
 
     for (int& x : p) {
       cin >> x;
       x--;
     }
 
-    for (int& x : w) {
-      x = (int)(rng_() % (MOD - 1)) + 1;
+    vector<int> pi(n);
+
+    for (int i = 1, j = 0; i < n; i++) {
+      while (j && s[i] != s[j]) {
+        j = pi[j - 1];
+      }
+
+      if (s[i] == s[j]) j++;
+      pi[i] = j;
+    }
+
+    int per = n - pi[n - 1];
+
+    if (per < n && n % per == 0) {
+      cout << n << '\n';
+      continue;
     }
 
     int sz = 1;
-    while (sz < 2 * n) sz <<= 1;
+    while (sz < 2 * n - 1) sz <<= 1;
 
-    vector<int> fa(sz);
+    vector<int> fs(sz);
 
     for (int i = 0; i < n; i++) {
-      fa[i] = s[i] - 'a' + 1;
+      fs[i] = s[i] - 'a' + 1;
     }
 
-    ntt(fa, false);
+    ntt(fs, false);
 
-    auto check = [&](int len) {
-      if (len == 0) return true;
+    vector<int> wt(n);
+    uint64_t seed = 0x9e3779b97f4a7c15ULL;
 
-      vector<int> fb(sz);
+    for (int i = 0; i < n; i++) {
+      seed += 0x9e3779b97f4a7c15ULL;
 
-      for (int i = 0; i < len; i++) {
-        fb[n - 1 - p[i]] = w[i];
+      uint64_t z = seed;
+      z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+      z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+      z ^= z >> 31;
+
+      wt[i] = int(z % (MOD - 1)) + 1;
+    }
+
+    auto check = [&](int k) {
+      vector<int> a(sz);
+
+      for (int j = 0; j < k; j++) {
+        a[n - 1 - p[j]] = wt[j];
       }
 
-      ntt(fb, false);
+      ntt(a, false);
 
       for (int i = 0; i < sz; i++) {
-        fb[i] = (int)((int64_t)fa[i] * fb[i] % MOD);
+        a[i] = int(int64_t(a[i]) * fs[i] % MOD);
       }
 
-      ntt(fb, true);
+      ntt(a, true);
 
-      vector<int> hs(n);
+      unordered_map<int, vector<int>> seen;
+      seen.reserve(n * 2);
 
-      for (int k = 0; k < n; k++) {
-        int h = fb[k + n - 1];
+      for (int i = 0; i < n; i++) {
+        int h = a[n - 1 + i];
 
-        if (k > 0) {
-          h += fb[k - 1];
+        if (i) {
+          h += a[i - 1];
           if (h >= MOD) h -= MOD;
         }
 
-        hs[k] = h;
-      }
+        auto& ids = seen[h];
 
-      sort(hs.begin(), hs.end());
+        for (int j : ids) {
+          bool same = true;
 
-      for (int i = 1; i < n; i++) {
-        if (hs[i] == hs[i - 1]) return true;
+          for (int z = 0; z < k; z++) {
+            if (s[(p[z] + i) % n] != s[(p[z] + j) % n]) {
+              same = false;
+              break;
+            }
+          }
+
+          if (same) return true;
+        }
+
+        ids.push_back(i);
       }
 
       return false;
@@ -159,12 +172,13 @@ int main() {
     int lo = 0, hi = n;
 
     while (lo <= hi) {
-      int mid = (lo + hi + 1) >> 1;
+      int mid = (lo + hi) / 2;
 
-      if (check(mid))
+      if (check(mid)) {
         lo = mid + 1;
-      else
+      } else {
         hi = mid - 1;
+      }
     }
 
     cout << hi << '\n';
