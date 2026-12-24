@@ -15,7 +15,5 @@ for _ in range(t):
         continue
 
     q, r = divmod(s - base, n)
-    ans = [1 + q + i for i in range(n)]
-    for i in range(r, 0, -1):
-        ans[n - i] += 1
+    ans = [1 + q + i + (i >= n - r) for i in range(n)]
     print(*ans)
